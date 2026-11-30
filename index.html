@@ -2358,6 +2358,7 @@
   .rd-box .btn.small{margin-top:2px;gap:7px}
   .rd-box .btn svg{fill:none!important;stroke:currentColor!important;stroke-width:1.9;width:15px;height:15px}
   @media (max-width:640px){ .rd-row{grid-template-columns:minmax(0,1fr) 40px}.rd-row .rp-inp{grid-column:1/2} }
+  .stg-h{flex-wrap:wrap;row-gap:4px;min-width:0} .stg-h .stg-pend,.stg-h .stg-new{white-space:nowrap;flex:none}
 </style>
 </head>
 <body data-view="login">
@@ -2748,6 +2749,8 @@
       pkg({ id: "aula-catering-500", fullName: "Wedding Package Aula + Catering 500 Pax", venue: "Lokasi client", pax: 500, price: 0, noVenue: true, venueOpen: true, group: "Aula",
         dekor: dekor("6 meter", [...DEKOR_BASE, "Set akad", "Dekor photobooth", "Galeri foto"]), food: FOOD_STD, free: ["Softlens normal", "White henna dan fake nails"] }),
       NC("gedung-non-catering", "Wedding Package Gedung — Non Catering", 45000000, { group: "Non Catering" }),
+      pkg({ id: "gedung-catering-500", fullName: "Wedding Package Gedung + Catering 500 Pax", venue: "Lokasi client", pax: 500, price: 0, noVenue: true, venueOpen: true, group: "Aula",
+        dekor: dekor("6 meter", [...DEKOR_BASE, "Set akad", "Dekor photobooth", "Galeri foto"]), food: FOOD_STD, free: ["Softlens normal", "White henna dan fake nails"] }),
       pkg({ id: "gedung-mk-500", venue: "Gedung MK", pax: 500, price: 165000000,
         dekor: dekor("10 meter", [...DEKOR_BASE, "Set akad Tiffani","Gazebo kotak","Pergola","Galeri foto","Dekor photobooth"]),
         food: FOOD_STD, free: ["Softlens normal","White henna dan fakenails","Saxophone kirab","Layar bintang"],
@@ -4285,7 +4288,7 @@
     const mName = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
     rcFilData = { months, LA, LM, wks, mName };
     const filH = rcMonth ? '<p class="rc-sum"><b>' + L.length + ' event</b> ' + (rcWeek ? 'di minggu ke-' + rcWeek + ' ' + mName(rcMonth) + ' (' + fmtDate(wks[rcWeek - 1].from) + ' – ' + fmtDate(wks[rcWeek - 1].to) + ')' : 'di ' + mName(rcMonth) + ' (' + fmtDate(rcMonth + "-01") + ' – ' + fmtDate(wks[wks.length - 1].to) + ')') + ' <button class="rc-fclr" data-rfm="">Hapus filter ✕</button></p>' : '';
-    const cats = []; L.forEach(x => (x.vendors || []).forEach(v => { const c = properCase((v.cat || "").trim()); if (c && !cats.some(k => k.toLowerCase() === c.toLowerCase())) cats.push(c); }));
+    const cats = []; L.forEach(x => (noVendor(x) ? [] : x.vendors || []).forEach(v => { const c = properCase((v.cat || "").trim()); if (c && !cats.some(k => k.toLowerCase() === c.toLowerCase())) cats.push(c); }));
     if (!cats.length) ["Rias & busana", "Dekorasi", "Dokumentasi", "Hiburan", "MC", "Catering"].forEach(c => cats.push(c));
     const dot = st => st === "booked" ? '<i class="bdot ok" title="Sudah booked"></i>' : '';
     const venCell = (x, plain) => { plain = plain || noVenue(x); const vb = (x.venueBooking || {}).status || "belum", nm = esc(properCase(x.venue || "-"));
@@ -4299,7 +4302,7 @@
     if (recapTab === "client") {
       head = headBase + cats.map(c => '<th class="rc-v">' + esc(c) + '</th>').join("") + '<th>H- acara</th><th>Status</th>';
       body = L.map(x => { const s = trxState(x), dl = x.date ? daysBetween(t0, x.date) : null;
-        return '<tr ' + rcRowAttr(x, "client") + ' data-q="' + esc(rcKey(x)) + '">' + base(x) + cats.map(c => { const v = (x.vendors || []).find(q => properCase((q.cat || "").trim()).toLowerCase() === c.toLowerCase());
+        return '<tr ' + rcRowAttr(x, "client") + ' data-q="' + esc(rcKey(x)) + '">' + base(x) + cats.map(c => { const v = (noVendor(x) ? [] : x.vendors || []).find(q => properCase((q.cat || "").trim()).toLowerCase() === c.toLowerCase());
           return '<td class="rc-v">' + (v ? '<span class="vd ' + v.status + '">' + dot(v.status) + '<span class="vn">' + (v.name ? esc(properCase(v.name)) : '<em>' + VEN_ST[v.status] + '</em>') + (v.name && v.status === "proses" ? '<em> · segera booking</em>' : '') + '</span></span>' : '<span class="vd none">—</span>') + '</td>'; }).join("") +
           '<td class="rc-h">' + (dl == null ? "-" : dl > 0 ? "H-" + dl : dl === 0 ? "Hari H" : "Selesai") + '</td><td>' + stChip(s) + '</td></tr>'; }).join("");
     } else {
@@ -5376,7 +5379,7 @@
       '<div class="tx-form"><div class="tx-col">' +
       '<section class="card tx-sec"><h4><i>1</i>Paket</h4>' +
         '<div class="field"><label for="fPkg">Paket yang diambil *</label><select id="fPkg" class="inp"><option value="">— Pilih paket —</option><option value="__tbc"' + (fm.tbc ? " selected" : "") + '>⏳ TBC · To Be Confirmed (paket belum dipilih)</option><option value="__custom"' + (fm.custom ? " selected" : "") + '>✎ Paket custom (isi sendiri)</option>' +
-        [["", "Paket gedung · all in"], ["Rumahan", "Paket rumahan"], ["Aula", "Paket aula + catering"], ["Non Catering", "Paket non catering"], ["Rias Busana", "Paket rias busana"]].map(g => { const L = tpls.filter(t => (t.group || "") === g[0]); return L.length ? '<optgroup label="' + g[1] + '">' + L.map(t => '<option value="' + t.id + '"' + (t.id === fm.templateId ? " selected" : "") + '>' + esc(t.name || "Paket tanpa nama") + (t.noCatering && t.group !== "Non Catering" && t.group !== "Rias Busana" ? " · Non Catering" : "") + '</option>').join("") + '</optgroup>' : ""; }).join("") + '</select></div>' +
+        [["", "Paket gedung · all in"], ["Rumahan", "Paket rumahan"], ["Aula", "Paket aula / gedung + catering"], ["Non Catering", "Paket non catering"], ["Rias Busana", "Paket rias busana"]].map(g => { const L = tpls.filter(t => (t.group || "") === g[0]); return L.length ? '<optgroup label="' + g[1] + '">' + L.map(t => '<option value="' + t.id + '"' + (t.id === fm.templateId ? " selected" : "") + '>' + esc(t.name || "Paket tanpa nama") + (t.noCatering && t.group !== "Non Catering" && t.group !== "Rias Busana" ? " · Non Catering" : "") + '</option>').join("") + '</optgroup>' : ""; }).join("") + '</select></div>' +
         '<div class="g3" id="fPkgInfo"></div></section>' +
       '<section class="card tx-sec"><h4><i>2</i>Calon pengantin</h4><div class="cp-grid">' + person1("cpp", "Calon Pengantin Pria", "CPP") + person1("cpw", "Calon Pengantin Wanita", "CPW") + '</div>' +
         '<div class="ktp-box"><div class="field"><label>KTP (cukup salah satu)</label><div class="seg" data-seg="ktpOf"><button type="button" data-v="cpp">KTP CPP</button><button type="button" data-v="cpw">KTP CPW</button></div></div>' +
@@ -5673,11 +5676,12 @@
     const list = cats.length ? cats : ["Rias & busana", "Dekorasi", "Dokumentasi", "Hiburan / entertainment", "MC", "Catering"];
     return list.concat(["WO"]).map(n => ({ id: uid("vd"), cat: n === "WO" ? "WO" : venCat(properCase(n)), name: n === "WO" ? "Yannie Wedding Organizer" : "", contact: "", status: "belum", date: "", note: "" }));
   }
+  function noVendor(x){ return !!x && !x.tbc && /rias[\s-]*(dan\s+|&\s*)?busana/i.test((x.templateId || "") + " " + (x.packageName || "")); }
   function stageInfo(x){
-    const v = (x.vendors || []).filter(a => a.status !== "batal"), booked = v.filter(a => a.status === "booked").length, t0 = todayIso();
+    const v = noVendor(x) ? [] : (x.vendors || []).filter(a => a.status !== "batal"), booked = v.filter(a => a.status === "booked").length, t0 = todayIso();
     const fits = (x.fittings || []).filter(f => f.status === "terjadwal"), nextFit = fits.filter(f => f.date >= t0).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0] || null;
     const inv = !!(x.invoice && (x.invoice.items || []).length), s = trxState(x), vb = (x.venueBooking || {}).status || "belum";
-    return { booked, act: v.length, nextFit, a2done: v.length > 0 && booked === v.length, inv, paidN: s.n, vb, a3done: inv && s.n > 0 && (vb === "booked" || (noVenue(x) && !x.tbc)) && !!x.contractDone,
+    return { booked, act: v.length, nextFit, a2done: noVendor(x) ? (x.fittings || []).some(f => f.status !== "batal") : (v.length > 0 && booked === v.length), inv, paidN: s.n, vb, a3done: inv && s.n > 0 && (vb === "booked" || (noVenue(x) && !x.tbc)) && !!x.contractDone,
       new2: !(x.seen && x.seen.a2), new3: !(x.seen && x.seen.a3), s };
   }
   const invSig = x => (+x.price || 0) + "|" + (x.pax || 0) + "|" + (x.addons || []).map(a => a.name + ":" + a.price + ":" + addQ(a).qty).join(",");
@@ -5734,7 +5738,7 @@
     const stCard = (k, tabK, title, done, lines) => '<button class="stg' + (tab === tabK ? " on" : "") + (done ? " done" : "") + '" data-tab="' + tabK + '"><span class="stg-h">' + admTag(k) + (done ? '<i class="stg-ok">' + svgI('<path d="M20 6 9 17l-5-5"/>') + '</i>' : (k === "a2" && st.new2) || (k === "a3" && st.new3) ? '<i class="stg-new">Baru</i>' : k !== "a1" ? (pendingOf(x, k).length ? '<i class="stg-pend">Belum lengkap</i>' : '') : '') + '</span><b>' + title + '</b><small>' + lines + '</small></button>';
     h += '<section class="stg-row">' +
       stCard("a1", "client", "Data client", true, "Paket, CPP & CPW, KTP " + (x.ktp && (x.ktp.cpp || x.ktp.cpw) ? "✓" : "belum") + ", jadwal acara") +
-      stCard("a2", "vendor", "Fitting & vendor", st.a2done, "Vendor booked " + st.booked + "/" + st.act + (st.nextFit ? " · fitting " + fmtDate(st.nextFit.date) : " · belum ada fitting")) +
+      stCard("a2", "vendor", "Fitting & vendor", st.a2done, (noVendor(x) ? "Tanpa booking vendor" : "Vendor booked " + st.booked + "/" + st.act) + (st.nextFit ? " · fitting " + fmtDate(st.nextFit.date) : " · belum ada fitting")) +
       stCard("a3", "finance", "Finance & venue", st.a3done, (st.inv ? "Invoice ✓" : "Invoice belum") + " · bayar " + (s.n + OF(x)) + "x · venue " + VB_ST[st.vb].toLowerCase()) +
       (function(){ const w = wbStats(x), p = wbPack0(x0); return stCard("a4", "wardrobe", "Busana & perlengkapan", w.n > 0 && w.siap === w.n, w.n ? w.groups + " orang · " + w.siap + "/" + w.n + " item siap" + (p ? " · " + p : "") : "Busana akad & resepsi belum diisi"); })() +
       (function(){ const S = dkState(x0), T = (dkUseOf(x0).team || []).filter(t => (t.name || "").trim()); return stCard("a5", "dekorasi", "Aset & tim dekorasi", !!S.back || (!!S.out && S.n > 0), S.n ? S.n + " aset · " + S.units + " unit · " + T.length + " tim" + (S.back ? " · kembali" : S.out ? " · berangkat" : "") : "Aset & tim dekorasi belum diatur"); })() + '</section>';
@@ -5768,8 +5772,8 @@
   function stepsCard(x, k){
     const st = stageInfo(x), id = x.id, fitN = (x.fittings || []).filter(f => f.status !== "batal").length;
     const S = k === "a2" ? [
-      { t: "Buat jadwal fitting", d: fitN ? fitN + " jadwal" + (st.nextFit ? " · berikutnya " + fmtDate(st.nextFit.date) : "") : "Tentukan tanggal fitting bersama client", done: fitN > 0, act: "fit" },
-      { t: "Booking semua vendor", d: st.act ? st.booked + " dari " + st.act + " vendor sudah booked" : "Isi nama & kontak vendor", done: st.a2done, act: "ven" }]
+      { t: "Buat jadwal fitting", d: fitN ? fitN + " jadwal" + (st.nextFit ? " · berikutnya " + fmtDate(st.nextFit.date) : "") : "Tentukan tanggal fitting bersama client", done: fitN > 0, act: "fit" }
+      ].concat(noVendor(x) ? [] : [{ t: "Booking semua vendor", d: st.act ? st.booked + " dari " + st.act + " vendor sudah booked" : "Isi nama & kontak vendor", done: st.a2done, act: "ven" }])
       : [
       { t: "Input DP / full payment", d: st.paidN ? "Sudah " + (st.paidN + OF(x)) + "x bayar · " + rp(st.s.paid) : "Nominal, bank & bukti transfer", done: st.paidN > 0, go: "trx-bayar-" + id },
       { t: "Isi data kontrak", d: x.contractDone ? (x.scheme === "full" ? "Full payment" : "DP " + rp(x.dp || 0)) + ((x.addons || []).length ? " · " + x.addons.length + " add-on" : "") : "Skema pembayaran, batas pelunasan, rincian layanan", done: !!x.contractDone, go: "trx-kontrak-" + id },
@@ -6938,12 +6942,12 @@
       '<div class="fit-list">' + (fits.length ? fits.map(fitRow).join("") : '<div class="tx-empty sm">Belum ada jadwal fitting</div>') + '</div>' +
       (function(){ const w = wbStats(x); return '<button type="button" class="wb-link" data-go="trx-' + x.id + '/wardrobe">' + svgI('<path d="M8 3 4 6l2 4 2-1v12h8V9l2 1 2-4-4-3a4 4 0 0 1-8 0z"/>') + '<span><b>Busana &amp; perlengkapan ' + admTag("a4") + '</b><small>' + (w.n ? w.groups + ' orang · ' + w.siap + '/' + w.n + ' item siap' : 'Baju akad & resepsi CPP, CPW, orang tua, among tamu — belum diisi') + '</small></span>' + svgI('<path d="m9 18 6-6-6-6"/>') + '</button>'; })() +
       '</section></div>' +
-      '<div class="tx-col"><section class="card tx-card"><h4>Booking vendor<span>' + stageInfo(x).booked + '/' + stageInfo(x).act + ' booked</span></h4>' +
+      (noVendor(x) ? '' : '<div class="tx-col"><section class="card tx-card"><h4>Booking vendor<span>' + stageInfo(x).booked + '/' + stageInfo(x).act + ' booked</span></h4>' +
       '<div class="ven-list">' + x.vendors.map(v => '<div class="ven ' + v.status + '" data-vid="' + v.id + '"><div class="ven-h"><input class="inp ven-cat" data-vf="cat" value="' + esc(properCase(v.cat)) + '" aria-label="Kategori vendor"><select class="inp ven-st" data-vf="status">' + Object.entries(VEN_ST).map(e => '<option value="' + e[0] + '"' + (v.status === e[0] ? " selected" : "") + '>' + e[1] + '</option>').join("") + '</select></div>' +
         '<div class="g2"><input class="inp" data-vf="name" placeholder="Nama vendor" value="' + esc(properCase(v.name)) + '"><input class="inp" data-vf="contact" placeholder="Kontak / no. HP vendor" value="' + esc(v.contact) + '"></div>' +
         '<div class="ven-f"><input class="inp" data-vf="note" placeholder="Catatan (paket vendor, DP vendor, dll.)" value="' + esc(v.note) + '"><button class="btn small ghost py-del" data-vdel="' + v.id + '" title="Hapus">' + svgI('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>') + '</button></div>' +
         (v.status === "booked" && v.date ? '<small class="ven-d">Booked ' + fmtDate(v.date) + '</small>' : '') + '</div>').join("") + '</div>' +
-      '<button class="btn small" id="vAdd">' + svgI('<path d="M12 5v14M5 12h14"/>') + 'Tambah vendor</button><span class="ven-saved" id="vSaved"></span></section></div></div>';
+      '<button class="btn small" id="vAdd">' + svgI('<path d="M12 5v14M5 12h14"/>') + 'Tambah vendor</button><span class="ven-saved" id="vSaved"></span></section></div>') + '</div>';
     const sy = scrollY; $("tabBody").innerHTML = h; bindSteps();
     const rer = () => { const y0 = scrollY; renderTrxDetail(x.id, "vendor"); scrollTo(0, y0); };
     if ($("ffOpen")) $("ffOpen").addEventListener("click", () => { fitForm = { trx: x.id, type: FIT_TYPES[(x.fittings || []).length] || "Lainnya", date: "", time: "", place: "", note: "" }; rer(); });
@@ -6965,7 +6969,7 @@
         const k = el.dataset.vf; v[k] = el.value; if (k === "cat" || k === "name") el.onblur = () => { const pc = properCase(el.value); if (pc !== el.value) { el.value = pc; v[k] = pc; saveVen(false); } };
         if (k === "status") { if (el.value === "booked" && !v.date) v.date = todayIso(); if (el.value !== "booked") v.date = ""; saveVen(true); } else saveVen(false); })); });
     $("tabBody").querySelectorAll("[data-vdel]").forEach(b => b.addEventListener("click", async () => { const v = x.vendors.find(q => q.id === b.dataset.vdel); if (!v) return; if ((v.name || v.contact) && !await ask("Hapus vendor ini?", (v.cat || "Vendor") + (v.name ? " · " + v.name : "") + " akan dihapus dari daftar.", "Ya, hapus")) return; x.vendors = x.vendors.filter(q => q.id !== v.id); await putTrx(x); rer(); }));
-    $("vAdd").addEventListener("click", async () => { x.vendors.push({ id: uid("vd"), cat: "Vendor lain", name: "", contact: "", status: "belum", date: "", note: "" }); await putTrx(x); rer(); setTimeout(() => { const c = $("tabBody").querySelectorAll(".ven-cat"); c[c.length - 1].select(); }, 30); });
+    if ($("vAdd")) $("vAdd").addEventListener("click", async () => { x.vendors.push({ id: uid("vd"), cat: "Vendor lain", name: "", contact: "", status: "belum", date: "", note: "" }); await putTrx(x); rer(); setTimeout(() => { const c = $("tabBody").querySelectorAll(".ven-cat"); c[c.length - 1].select(); }, 30); });
   }
 
   // ---- ADMIN 3: finance (tab) ----
@@ -7233,7 +7237,7 @@
     S.push({ id: "venue", t: "Booking Venue", kv: [["Venue", x.venue || "-"], ["Status booking", VB_ST[vb.status || "belum"] || "-"], ["Tanggal booking", d(vb.date)],
       ...(vb.pribadi ? [["Pembayaran venue", "Venue pribadi · client bayar langsung ke venue"], ["Konfirmasi client", vb.clientPaid ? "Sudah bayar" + (vb.clientPaidDate ? " (" + d(vb.clientPaidDate) + ")" : "") : "Menunggu kabar client"]]
         : [["Biaya venue", (+vb.cost || pkgVenueCost(x)) ? rp(+vb.cost || pkgVenueCost(x)) : "-"], ["DP venue", vb.dp ? rp(vb.dp) : "-"], ["Pelunasan venue", vb.lunas ? "Lunas" : (vb.status === "booked" ? "Belum lunas (maks. H-1 bulan)" : "-")]]), ["PIC venue", vb.pic || "-"]] });
-    S.push({ id: "vendor", t: "Booking Vendor (" + st.booked + "/" + st.act + " booked)", cols: [["No", 6, "c"], ["Kategori", 18], ["Vendor", 22], ["Kontak", 16], ["Status", 14], ["Tgl booking", 14], ["Catatan", 10]],
+    if (!noVendor(x)) S.push({ id: "vendor", t: "Booking Vendor (" + st.booked + "/" + st.act + " booked)", cols: [["No", 6, "c"], ["Kategori", 18], ["Vendor", 22], ["Kontak", 16], ["Status", 14], ["Tgl booking", 14], ["Catatan", 10]],
       rows: ven.map((v, i) => [String(i + 1), properCase(v.cat || "-"), v.name ? properCase(v.name) : "-", v.contact || "-", VS[v.status] || v.status || "-", d(v.date), v.note || ""]),
       flag: ven.map(v => v.status === "booked" ? "ok" : "bad"), empty: "Daftar vendor belum dibuat." });
     S.push({ id: "fitting", t: "Jadwal Fitting", cols: [["No", 6, "c"], ["Jenis", 20], ["Tanggal", 22], ["Jam", 10], ["Tempat", 18], ["Status", 12], ["Catatan", 12]],
@@ -7456,7 +7460,7 @@
   window.__buildInvoice = buildInvoicePdf;
 
   // ================= HALAMAN MODUL ADMIN 2 & ADMIN 3 =================
-  const stageChips = (x, st) => '<span class="stc">' + (st.new2 ? '<i class="stc-new">Baru A2</i>' : '<i class="' + (st.a2done ? "ok" : "") + '">Vendor ' + st.booked + '/' + st.act + '</i>') +
+  const stageChips = (x, st) => '<span class="stc">' + (st.new2 ? '<i class="stc-new">Baru A2</i>' : '<i class="' + (st.a2done ? "ok" : "") + '">' + (noVendor(x) ? 'Vendor –' : 'Vendor ' + st.booked + '/' + st.act) + '</i>') +
     (st.new3 ? '<i class="stc-new">Baru A3</i>' : '<i class="' + (st.inv ? "ok" : "") + '">Invoice ' + (st.inv ? "✓" : "–") + '</i><i class="' + (st.vb === "booked" ? "ok" : "") + '">Venue ' + (st.vb === "booked" ? "✓" : "–") + '</i>') + '</span>';
   const evDateChip = x => '<span class="sch-date"><b>' + (x.date ? +x.date.slice(8) : evTbc(x) === "TBC" ? "TBC" : "–") + '</b><small>' + (x.date ? fmtDate(x.date).split(" ")[1] + " " + x.date.slice(2, 4) : "") + '</small></span>';
   function newTasksSec(list, k, tab){
