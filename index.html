@@ -627,6 +627,31 @@
   .tx-sec .inp,.tx-card .inp{width:100%;height:44px}
   .inp.locked{background:transparent;border-style:dashed;color:var(--hi);font-weight:600}
   .tx-note{height:86px!important;resize:vertical;font:inherit;color:var(--text);padding:10px 12px}
+  .etb-sw{margin-left:auto;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-family:Inter}
+  .etb-sw input{position:absolute;opacity:0;width:1px;height:1px}
+  .etb-sw span{position:relative;width:42px;height:24px;border-radius:99px;background:var(--line);transition:background .18s}
+  .etb-sw span::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
+  .etb-sw input:checked+span{background:#1f8a4c}
+  .etb-sw input:checked+span::after{transform:translateX(18px)}
+  .etb-sw input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+  .etb-sw em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);min-width:22px}
+  .etb-wrap{overflow-x:auto;margin:4px 0 12px;border:1px solid var(--line);border-radius:12px}
+  .etb{width:100%;border-collapse:collapse;font-size:13px;min-width:560px;table-layout:fixed}
+  .etb th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:10px 6px;border-bottom:1px solid var(--line);background:var(--panel2)}
+  .etb td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle;color:var(--text)}
+  .etb tfoot td{border-bottom:0;font-weight:700}
+  .etb .inp{height:38px;width:100%;padding-left:10px;padding-right:10px} .etb .c-p .inp{padding-left:34px} .etb .rp-inp span{left:10px}
+  #etbAdd svg{margin-right:2px;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .etb .c-no{width:38px;padding-left:6px!important;padding-right:6px!important;text-align:center;color:var(--muted)}
+  .etb .c-q{width:66px} .etb .c-q .inp{text-align:right}
+  .etb .c-p{width:148px} .etb .c-p .inp{text-align:right}
+  .etb .c-t{width:118px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .etb th.c-t,.etb th.c-q,.etb th.c-p{text-align:right}
+  .etb .c-x{width:46px;text-align:center;padding-left:4px!important;padding-right:8px!important}
+  .etb .etb-gl{text-align:right;color:var(--muted)}
+  .etb-del{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--muted);display:inline-grid;place-items:center;cursor:pointer}
+  .etb-del:hover{color:var(--red);border-color:var(--red)}
+  .etb-del svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
   .tx-hint{font-size:12.5px;color:var(--muted);margin:-6px 0 12px;line-height:1.5}
   .tx-warn{font-size:12.5px;color:var(--red);margin:10px 0 0}
   .rp-inp{position:relative} .rp-inp span{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted);font-weight:600;pointer-events:none}
@@ -5274,6 +5299,12 @@
     y += 4; ensure(70);
     [["Total biaya", money(total)], ["Total sudah dibayar", money(paid)], [paid >= total ? "Status" : "Sisa pembayaran", paid >= total ? "LUNAS" : money(Math.max(0, total - paid))]].forEach((r, k) => {
       d.text(r[0], W - MR - 230, y + 11, { size: FS, bold: k === 2, color: BODY }); d.text(r[1], W - MR - 4, y + 11, { size: FS, bold: k === 2, color: k === 2 ? (paid >= total ? "#1f6b3e" : "#9b2c22") : INK, align: "right" }); y += LH + 2; if (k === 1) { d.line(W - MR - 230, y, W - MR, y, INK, 0.6); y += 3; } });
+    const ET = etbClean(x.extraTbl);
+    if (ET.on) {
+      y += 12; ensure(90); d.text("C.  " + (ET.title || "Rincian Tambahan"), ML, y + 11, { size: FS, bold: true, color: INK }); y += LH + 4;
+      grid([["No", ML + 6], ["Deskripsi", ML + 32, "left", CW - 300], ["Qty", W - MR - 214, "right"], ["Harga", W - MR - 112, "right"], ["Total harga", W - MR - 4, "right"]],
+        ET.rows.map((r, k) => ({ c: [String(k + 1), r.d || "-", fmt(r.q), money(r.p), money(r.q * r.p)] })).concat([{ c: ["", "Total", "", "", money(etbSum(ET))], bold: true }]));
+    }
     y += 10; rich("Pembayaran ditransfer ke rekening **" + YANNIE_BANK + "**. Lampiran ini merupakan bagian yang tidak terpisahkan dari Surat Perjanjian Kerja Sama Nomor " + no + ".", ML, CW, { size: 10 });
     // ---- kaki halaman & paraf ----
     const np = d.pages.length;
@@ -5629,6 +5660,7 @@
         '<textarea class="inp tx-note lg" id="f_services" data-k="services">' + esc(fm.services) + '</textarea>' +
         '<button type="button" class="btn small ghost" id="fSvcTpl">' + svgI('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>') + 'Pakai template standar</button></section>' +
       '<section class="card tx-sec"><h4><i>3</i>Catatan tambahan dari client</h4><textarea class="inp tx-note" id="f_clientNote" data-k="clientNote" placeholder="mis. keluarga minta prosesi siraman">' + esc(fm.clientNote) + '</textarea></section>' +
+      '<section class="card tx-sec etb-sec"><h4><i>4</i>Tabel tambahan di kontrak<label class="etb-sw" title="Tampilkan tabel di kontrak"><input type="checkbox" id="etbOn"' + (fm.extraTbl && fm.extraTbl.on ? " checked" : "") + '><span></span><em id="etbLbl">' + (fm.extraTbl && fm.extraTbl.on ? "On" : "Off") + '</em></label></h4><p class="tx-hint">Aktifkan bila ada rincian yang perlu dicantumkan di kontrak (mis. tambahan item). Tabel tampil di lampiran kontrak PDF.</p><div id="etbBox"></div></section>' +
       '</div><aside class="card tx-side"><h4>Kontrak</h4><div class="sd-no"><small>No. kontrak</small><b>' + esc(curContractNo(ex)) + '</b></div><div class="sd-couple"><small>Pengantin</small><b>' + esc(coupleName(ex)) + '</b></div>' +
         '<div class="sd-row"><span>Nilai transaksi</span><b>' + rp(trxTotal(ex)) + '</b></div><div class="sd-row"><span>Tanggal acara</span><b>' + (ex.date ? fmtDate(ex.date) : "-") + '</b></div>' +
         '<button class="btn gold sd-save" id="kSave">' + svgI('<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/>') + 'Simpan data kontrak</button></aside></div>';
@@ -5636,16 +5668,48 @@
     try { bindFmInputs(); } catch (e) { console.error(e); }
     $("fSvcTpl").addEventListener("click", async () => { if (fm.services.trim() && fm.services !== SERVICES_TPL && !await ask("Ganti dengan template?", "Rincian layanan yang sudah diketik akan diganti template standar.", "Ya, ganti")) return; fm.services = SERVICES_TPL; $("f_services").value = SERVICES_TPL; });
     renderDpBox();
+    if (!fm.extraTbl) fm.extraTbl = { on: false, title: "", rows: [] };
+    renderEtb();
+    $("etbOn").addEventListener("change", e => { fm.extraTbl.on = e.target.checked; $("etbLbl").textContent = fm.extraTbl.on ? "On" : "Off"; if (fm.extraTbl.on && !fm.extraTbl.rows.length) fm.extraTbl.rows.push({ d: "", q: 1, p: 0 }); renderEtb(); });
     $("kSave").addEventListener("click", async () => {
       fixNames(fm);
       const tot = trxTotal(ex);
+      if (fm.extraTbl && fm.extraTbl.on && !etbClean(fm.extraTbl).rows.length) { toast("Isi minimal satu baris tabel tambahan, atau matikan tabelnya"); const f = document.querySelector("#etbBox [data-f=d]"); if (f) f.focus(); return; }
       if (fm.scheme === "dp") { if (!fm.dp) { toast("Isi nominal DP"); $("fDp").focus(); return; } if (fm.dp > tot) { toast("DP melebihi nilai transaksi"); $("fDp").focus(); return; } }
       Object.assign(ex, {
         scheme: fm.scheme, dp: fm.scheme === "dp" ? fm.dp : 0, payDeadline: fm.scheme === "dp" ? (fm.payDeadline || defDeadline(ex)) : "", dlManual: fm.scheme === "dp" && !fm.dlAuto,
-        services: fm.services || "", clientNote: fm.clientNote || "", contractDone: true });
+        services: fm.services || "", clientNote: fm.clientNote || "", extraTbl: etbClean(fm.extraTbl), contractDone: true });
       ex.seen = Object.assign({}, ex.seen, { a3: true });
       await putTrx(ex); fm = null; toast("Data kontrak disimpan ✓"); go("trx-" + id + "/finance");
     });
+  }
+  // ---- kontrak: tabel tambahan (diisi admin, tampil di lampiran kontrak) ----
+  function etbClean(t){
+    t = t || {};
+    const rows = (t.rows || []).map(r => ({ d: String(r.d || "").replace(/\s+/g, " ").trim(), q: Math.max(0, +r.q || 0), p: Math.max(0, +r.p || 0) })).filter(r => r.d || r.p);
+    return { on: !!t.on && rows.length > 0, title: String(t.title || "").replace(/\s+/g, " ").trim().slice(0, 80), rows };
+  }
+  const etbSum = t => (t && t.rows || []).reduce((a, r) => a + (+r.q || 0) * (+r.p || 0), 0);
+  function renderEtb(){
+    const box = $("etbBox"); if (!box || !fm || !fm.extraTbl) return;
+    const T = fm.extraTbl;
+    if (!T.on) { box.innerHTML = ""; return; }
+    box.innerHTML = '<div class="field"><label for="etbTitle">Judul tabel</label><input class="inp" id="etbTitle" maxlength="80" placeholder="Rincian Tambahan" value="' + esc(T.title || "") + '"></div>' +
+      '<div class="etb-wrap"><table class="etb"><thead><tr><th class="c-no">No.</th><th>Deskripsi</th><th class="c-q">Qty</th><th class="c-p">Harga</th><th class="c-t">Total harga</th><th class="c-x"></th></tr></thead><tbody>' +
+      T.rows.map((r, i) => '<tr data-i="' + i + '"><td class="c-no">' + (i + 1) + '</td><td><input class="inp" data-f="d" placeholder="mis. Tambahan gubukan" value="' + esc(r.d || "") + '"></td>' +
+        '<td class="c-q"><input class="inp" data-f="q" inputmode="numeric" value="' + (r.q ? fmt(r.q) : "") + '" placeholder="0"></td>' +
+        '<td class="c-p"><div class="rp-inp"><span>Rp</span><input class="inp" data-f="p" inputmode="numeric" value="' + (r.p ? fmt(r.p) : "") + '" placeholder="0"></div></td>' +
+        '<td class="c-t" data-tot>' + rp((+r.q || 0) * (+r.p || 0)) + '</td>' +
+        '<td class="c-x"><button type="button" class="etb-del" aria-label="Hapus baris" title="Hapus baris">' + svgI('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>') + '</button></td></tr>').join("") +
+      '</tbody><tfoot><tr><td></td><td colspan="3" class="etb-gl">Total</td><td class="c-t" id="etbGrand">' + rp(etbSum(T)) + '</td><td></td></tr></tfoot></table></div>' +
+      '<button type="button" class="btn small ghost" id="etbAdd">' + svgI('<path d="M12 5v14M5 12h14"/>') + 'Tambah baris</button>';
+    $("etbTitle").addEventListener("input", e => { T.title = e.target.value; });
+    box.querySelectorAll("tbody tr").forEach(tr => { const i = +tr.dataset.i, r = T.rows[i];
+      tr.querySelector("[data-f=d]").addEventListener("input", e => { r.d = e.target.value; });
+      ["q", "p"].forEach(f => { const el = tr.querySelector("[data-f=" + f + "]"); el.addEventListener("input", () => { const v = parse(el.value); el.value = v ? fmt(v) : ""; r[f] = v; tr.querySelector("[data-tot]").textContent = rp((+r.q || 0) * (+r.p || 0)); $("etbGrand").textContent = rp(etbSum(T)); }); });
+      tr.querySelector(".etb-del").addEventListener("click", () => { T.rows.splice(i, 1); if (!T.rows.length) T.rows.push({ d: "", q: 1, p: 0 }); renderEtb(); });
+    });
+    $("etbAdd").addEventListener("click", () => { T.rows.push({ d: "", q: 1, p: 0 }); renderEtb(); const ins = box.querySelectorAll("[data-f=d]"); ins[ins.length - 1].focus(); });
   }
   function renderDpBox(){
     const box = $("fDpBox"); if (!box) return;
