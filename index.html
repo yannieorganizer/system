@@ -3413,6 +3413,8 @@
       if (!allUp && /[a-z]/.test(core) && /[A-Z]/.test(core.slice(1))) return w; // gaya khusus (mis. McD)
       const lw = w.toLowerCase(); if (!isFirst && TX_LOW.has(lw)) return lw;
       return lw.replace(/(^|[-'’(\/.])([a-z\u00e0-\u00ff])/g, (m, p, c) => p + c.toUpperCase()); }).join(" "); }
+  // teks yang diketik CAPSLOCK semua → format proper (selain itu dibiarkan sesuai ketikan)
+  const capsFix = str => { const t = String(str == null ? "" : str), L = t.replace(/\bRp\b|\b(pcs|kg|cm|mm|gr|lt)\b/gi, "").replace(/[^A-Za-z]/g, ""); return L.length > 1 && L === L.toUpperCase() ? textCase(t.replace(/\b(rp|pcs|kg|cm|mm|gr|lt)\b/gi, m => m.toUpperCase())).replace(/\bRP\b/g, "Rp") : t; };
   function fixNames(o){ ["cpp", "cpw"].forEach(k => { if (o[k]) ["name", "father", "mother"].forEach(f => { if (o[k][f]) o[k][f] = nameCase(o[k][f]); }); }); if (o.signer && o.signer.pob) o.signer.pob = nameCase(o.signer.pob);
     const sigF = x => (+x.price || 0) + "|" + (x.pax || 0) + "|" + (x.addons || []).map(a => a.name + ":" + a.price + ":" + addQ(a).qty).join(","), sig0 = o.invoice ? sigF(o) : null;
     ["packageName", "venue", "client"].forEach(k => { if (typeof o[k] === "string" && o[k]) o[k] = textCase(o[k]); });
@@ -5204,7 +5206,7 @@
     item("1.", "**PIHAK PERTAMA** memberikan layanan sesuai Form Layanan WO yang menjadi lampiran dan merupakan bagian yang tidak terpisahkan dari perjanjian ini, meliputi namun tidak terbatas pada:", ML);
     const scope = [];
     scope.push("Paket " + trxPkgLabel(x) + (trxPax(x) ? " untuk " + fmt(trxPax(x)) + " pax" : ""));
-    String(x.services || "").split("\n").map(v => v.replace(/^[\s•\-\d.)]+/, "").trim()).filter(Boolean).forEach(v => scope.push(v));
+    String(x.services || "").split("\n").map(v => capsFix(v.replace(/^[\s•\-\d.)]+/, "").trim())).filter(Boolean).forEach(v => scope.push(v));
     const cat = x.invoice && x.invoice.catering, ci = cat && (cat.items || []).filter(c => (c.name || "").trim());
     if (ci && ci.length) { const by = {}; ci.forEach(c => { const k = c.kind || "Buffet"; (by[k] = by[k] || []).push(c.name.trim() + (c.qty ? " " + c.qty : "")); });
       if (by.Buffet) scope.push("Catering " + (cat.pax ? fmt(cat.pax) + " pax " : "") + "berupa: " + by.Buffet.join(", "));
@@ -5687,8 +5689,8 @@
   // ---- kontrak: tabel tambahan (diisi admin, tampil di lampiran kontrak) ----
   function etbClean(t){
     t = t || {};
-    const rows = (t.rows || []).map(r => ({ d: String(r.d || "").replace(/\s+/g, " ").trim(), p: Math.max(0, r.q != null ? (+r.q || 0) * (+r.p || 0) : (+r.p || 0)) })).filter(r => r.d || r.p);
-    return { on: !!t.on && rows.length > 0, title: String(t.title || "").replace(/\s+/g, " ").trim().slice(0, 80), rows };
+    const rows = (t.rows || []).map(r => ({ d: capsFix(String(r.d || "").replace(/\s+/g, " ").trim()), p: Math.max(0, r.q != null ? (+r.q || 0) * (+r.p || 0) : (+r.p || 0)) })).filter(r => r.d || r.p);
+    return { on: !!t.on && rows.length > 0, title: capsFix(String(t.title || "").replace(/\s+/g, " ").trim().slice(0, 80)), rows };
   }
   const etbSum = t => (t && t.rows || []).reduce((a, r) => a + (r.q != null ? (+r.q || 0) * (+r.p || 0) : (+r.p || 0)), 0);
   function renderEtb(){
