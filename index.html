@@ -636,7 +636,7 @@
   .etb-sw input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
   .etb-sw em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);min-width:22px}
   .etb-wrap{overflow-x:auto;margin:4px 0 12px;border:1px solid var(--line);border-radius:12px}
-  .etb{width:100%;border-collapse:collapse;font-size:13px;min-width:560px;table-layout:fixed}
+  .etb{width:100%;border-collapse:collapse;font-size:13px;min-width:420px;table-layout:fixed}
   .etb th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:10px 6px;border-bottom:1px solid var(--line);background:var(--panel2)}
   .etb td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle;color:var(--text)}
   .etb tfoot td{border-bottom:0;font-weight:700}
@@ -644,9 +644,10 @@
   #etbAdd svg{margin-right:2px;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
   .etb .c-no{width:38px;padding-left:6px!important;padding-right:6px!important;text-align:center;color:var(--muted)}
   .etb .c-q{width:66px} .etb .c-q .inp{text-align:right}
-  .etb .c-p{width:148px} .etb .c-p .inp{text-align:right}
+  .etb .c-p{width:190px} .etb .c-p .inp{text-align:right}
   .etb .c-t{width:118px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .etb th.c-t,.etb th.c-q,.etb th.c-p{text-align:right}
+  .etb th.c-t,.etb th.c-q,.etb th.c-p{text-align:right} .etb tfoot .c-t{padding-right:12px!important}
+  @media(max-width:640px){.etb{min-width:0}.etb .c-no{width:26px;padding-left:2px!important;padding-right:2px!important}.etb .c-p{width:156px}.etb .c-x{width:40px;padding-right:4px!important}.etb td{padding:8px 4px}.etb .inp{padding-left:8px;padding-right:6px}.etb .c-p .inp{padding-left:30px}.etb .rp-inp span{left:8px}}
   .etb .c-x{width:46px;text-align:center;padding-left:4px!important;padding-right:8px!important}
   .etb .etb-gl{text-align:right;color:var(--muted)}
   .etb-del{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--muted);display:inline-grid;place-items:center;cursor:pointer}
@@ -5302,8 +5303,8 @@
     const ET = etbClean(x.extraTbl);
     if (ET.on) {
       y += 12; ensure(90); d.text("C.  " + (ET.title || "Rincian Tambahan"), ML, y + 11, { size: FS, bold: true, color: INK }); y += LH + 4;
-      grid([["No", ML + 6], ["Deskripsi", ML + 32, "left", CW - 300], ["Qty", W - MR - 214, "right"], ["Harga", W - MR - 112, "right"], ["Total harga", W - MR - 4, "right"]],
-        ET.rows.map((r, k) => ({ c: [String(k + 1), r.d || "-", fmt(r.q), money(r.p), money(r.q * r.p)] })).concat([{ c: ["", "Total", "", "", money(etbSum(ET))], bold: true }]));
+      grid([["No", ML + 6], ["Deskripsi", ML + 32, "left", CW - 170], ["Harga", W - MR - 4, "right"]],
+        ET.rows.map((r, k) => ({ c: [String(k + 1), r.d || "-", money(r.p)] })).concat([{ c: ["", "Total", money(etbSum(ET))], bold: true }]));
     }
     y += 10; rich("Pembayaran ditransfer ke rekening **" + YANNIE_BANK + "**. Lampiran ini merupakan bagian yang tidak terpisahkan dari Surat Perjanjian Kerja Sama Nomor " + no + ".", ML, CW, { size: 10 });
     // ---- kaki halaman & paraf ----
@@ -5668,9 +5669,9 @@
     try { bindFmInputs(); } catch (e) { console.error(e); }
     $("fSvcTpl").addEventListener("click", async () => { if (fm.services.trim() && fm.services !== SERVICES_TPL && !await ask("Ganti dengan template?", "Rincian layanan yang sudah diketik akan diganti template standar.", "Ya, ganti")) return; fm.services = SERVICES_TPL; $("f_services").value = SERVICES_TPL; });
     renderDpBox();
-    if (!fm.extraTbl) fm.extraTbl = { on: false, title: "", rows: [] };
+    fm.extraTbl = fm.extraTbl ? { on: !!fm.extraTbl.on, title: fm.extraTbl.title || "", rows: etbClean(Object.assign({}, fm.extraTbl, { on: true })).rows } : { on: false, title: "", rows: [] };
     renderEtb();
-    $("etbOn").addEventListener("change", e => { fm.extraTbl.on = e.target.checked; $("etbLbl").textContent = fm.extraTbl.on ? "On" : "Off"; if (fm.extraTbl.on && !fm.extraTbl.rows.length) fm.extraTbl.rows.push({ d: "", q: 1, p: 0 }); renderEtb(); });
+    $("etbOn").addEventListener("change", e => { fm.extraTbl.on = e.target.checked; $("etbLbl").textContent = fm.extraTbl.on ? "On" : "Off"; if (fm.extraTbl.on && !fm.extraTbl.rows.length) fm.extraTbl.rows.push({ d: "", p: 0 }); renderEtb(); });
     $("kSave").addEventListener("click", async () => {
       fixNames(fm);
       const tot = trxTotal(ex);
@@ -5686,30 +5687,28 @@
   // ---- kontrak: tabel tambahan (diisi admin, tampil di lampiran kontrak) ----
   function etbClean(t){
     t = t || {};
-    const rows = (t.rows || []).map(r => ({ d: String(r.d || "").replace(/\s+/g, " ").trim(), q: Math.max(0, +r.q || 0), p: Math.max(0, +r.p || 0) })).filter(r => r.d || r.p);
+    const rows = (t.rows || []).map(r => ({ d: String(r.d || "").replace(/\s+/g, " ").trim(), p: Math.max(0, r.q != null ? (+r.q || 0) * (+r.p || 0) : (+r.p || 0)) })).filter(r => r.d || r.p);
     return { on: !!t.on && rows.length > 0, title: String(t.title || "").replace(/\s+/g, " ").trim().slice(0, 80), rows };
   }
-  const etbSum = t => (t && t.rows || []).reduce((a, r) => a + (+r.q || 0) * (+r.p || 0), 0);
+  const etbSum = t => (t && t.rows || []).reduce((a, r) => a + (r.q != null ? (+r.q || 0) * (+r.p || 0) : (+r.p || 0)), 0);
   function renderEtb(){
     const box = $("etbBox"); if (!box || !fm || !fm.extraTbl) return;
     const T = fm.extraTbl;
     if (!T.on) { box.innerHTML = ""; return; }
     box.innerHTML = '<div class="field"><label for="etbTitle">Judul tabel</label><input class="inp" id="etbTitle" maxlength="80" placeholder="Rincian Tambahan" value="' + esc(T.title || "") + '"></div>' +
-      '<div class="etb-wrap"><table class="etb"><thead><tr><th class="c-no">No.</th><th>Deskripsi</th><th class="c-q">Qty</th><th class="c-p">Harga</th><th class="c-t">Total harga</th><th class="c-x"></th></tr></thead><tbody>' +
+      '<div class="etb-wrap"><table class="etb"><thead><tr><th class="c-no">No.</th><th>Deskripsi</th><th class="c-p">Harga</th><th class="c-x"></th></tr></thead><tbody>' +
       T.rows.map((r, i) => '<tr data-i="' + i + '"><td class="c-no">' + (i + 1) + '</td><td><input class="inp" data-f="d" placeholder="mis. Tambahan gubukan" value="' + esc(r.d || "") + '"></td>' +
-        '<td class="c-q"><input class="inp" data-f="q" inputmode="numeric" value="' + (r.q ? fmt(r.q) : "") + '" placeholder="0"></td>' +
         '<td class="c-p"><div class="rp-inp"><span>Rp</span><input class="inp" data-f="p" inputmode="numeric" value="' + (r.p ? fmt(r.p) : "") + '" placeholder="0"></div></td>' +
-        '<td class="c-t" data-tot>' + rp((+r.q || 0) * (+r.p || 0)) + '</td>' +
         '<td class="c-x"><button type="button" class="etb-del" aria-label="Hapus baris" title="Hapus baris">' + svgI('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>') + '</button></td></tr>').join("") +
-      '</tbody><tfoot><tr><td></td><td colspan="3" class="etb-gl">Total</td><td class="c-t" id="etbGrand">' + rp(etbSum(T)) + '</td><td></td></tr></tfoot></table></div>' +
+      '</tbody><tfoot><tr><td></td><td class="etb-gl">Total</td><td class="c-t" id="etbGrand">' + rp(etbSum(T)) + '</td><td></td></tr></tfoot></table></div>' +
       '<button type="button" class="btn small ghost" id="etbAdd">' + svgI('<path d="M12 5v14M5 12h14"/>') + 'Tambah baris</button>';
     $("etbTitle").addEventListener("input", e => { T.title = e.target.value; });
     box.querySelectorAll("tbody tr").forEach(tr => { const i = +tr.dataset.i, r = T.rows[i];
       tr.querySelector("[data-f=d]").addEventListener("input", e => { r.d = e.target.value; });
-      ["q", "p"].forEach(f => { const el = tr.querySelector("[data-f=" + f + "]"); el.addEventListener("input", () => { const v = parse(el.value); el.value = v ? fmt(v) : ""; r[f] = v; tr.querySelector("[data-tot]").textContent = rp((+r.q || 0) * (+r.p || 0)); $("etbGrand").textContent = rp(etbSum(T)); }); });
-      tr.querySelector(".etb-del").addEventListener("click", () => { T.rows.splice(i, 1); if (!T.rows.length) T.rows.push({ d: "", q: 1, p: 0 }); renderEtb(); });
+      const pe = tr.querySelector("[data-f=p]"); pe.addEventListener("input", () => { const v = parse(pe.value); pe.value = v ? fmt(v) : ""; r.p = v; delete r.q; $("etbGrand").textContent = rp(etbSum(T)); });
+      tr.querySelector(".etb-del").addEventListener("click", () => { T.rows.splice(i, 1); if (!T.rows.length) T.rows.push({ d: "", p: 0 }); renderEtb(); });
     });
-    $("etbAdd").addEventListener("click", () => { T.rows.push({ d: "", q: 1, p: 0 }); renderEtb(); const ins = box.querySelectorAll("[data-f=d]"); ins[ins.length - 1].focus(); });
+    $("etbAdd").addEventListener("click", () => { T.rows.push({ d: "", p: 0 }); renderEtb(); const ins = box.querySelectorAll("[data-f=d]"); ins[ins.length - 1].focus(); });
   }
   function renderDpBox(){
     const box = $("fDpBox"); if (!box) return;
